@@ -189,6 +189,280 @@
         skip?.addEventListener('click', goNow);
       })();
 
+      // Floating calculator — pad, keyboard, drag, advance rate lookup
+      (function setupFloatCalc() {
+        const shell = document.getElementById('floatCalc');
+        const header = document.getElementById('fcHeader');
+        const toggle = document.getElementById('fcToggle');
+        const advBtn = document.getElementById('fcAdvance');
+        const advPanel = document.getElementById('fcAdvancePanel');
+        const display = document.getElementById('fcDisplay');
+        const exprEl = document.getElementById('fcExpr');
+        const getRateBtn = document.getElementById('fcGetRate');
+        if (!shell || !display) return;
+
+        let current = '0';
+        let previous = null;
+        let operator = null;
+        let fresh = true;
+
+        function fmt(n) {
+          if (n == null || isNaN(n)) return 'Error';
+          if (Math.abs(n) >= 1e10 || (Math.abs(n) > 0 && Math.abs(n) < 1e-6)) return n.toExponential(6);
+          return String(Math.round(n * 1e10) / 1e10);
+        }
+        function render() {
+          display.value = current;
+          if (exprEl) {
+            if (previous != null && operator) {
+              const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[operator] || operator;
+              exprEl.textContent = fmt(previous) + ' ' + sym + (fresh ? '' : ' ' + current);
+            } else if (!exprEl.dataset.sticky) {
+              exprEl.textContent = '';
+            }
+          }
+        }
+        function setSticky(msg) {
+          if (!exprEl) return;
+          exprEl.dataset.sticky = '1';
+          exprEl.textContent = msg || '';
+          setTimeout(() => { delete exprEl.dataset.sticky; }, 1500);
+        }
+        function inputDigit(d) {
+          if (fresh) { current = d; fresh = false; }
+          else {
+            if (current === '0' && d !== '.') current = d;
+            else current += d;
+          }
+          render();
+        }
+        function inputDot() {
+          if (fresh) { current = '0.'; fresh = false; }
+          else if (!current.includes('.')) current += '.';
+          render();
+        }
+        function setOp(op) {
+          const n = parseFloat(current);
+          if (previous != null && operator && !fresh) {
+            previous = compute(previous, operator, n);
+            current = fmt(previous);
+          } else {
+            previous = isNaN(n) ? 0 : n;
+          }
+          operator = op;
+          fresh = true;
+          render();
+        }
+        function compute(a, op, b) {
+          if (op === '+') return a + b;
+          if (op === '-') return a - b;
+          if (op === '*') return a * b;
+          if (op === '/') return b === 0 ? NaN : a / b;
+          return b;
+        }
+        function equals() {
+          if (operator == null || previous == null) return;
+          const n = parseFloat(current);
+          const r = compute(previous, operator, n);
+          if (exprEl) {
+            const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[operator] || operator;
+            exprEl.textContent = fmt(previous) + ' ' + sym + ' ' + fmt(n) + ' =';
+            delete exprEl.dataset.sticky;
+          }
+          current = fmt(r);
+          previous = null;
+          operator = null;
+          fresh = true;
+          render();
+        }
+        function clearAll() {
+          current = '0'; previous = null; operator = null; fresh = true;
+          if (exprEl) { exprEl.textContent = ''; delete exprEl.dataset.sticky; }
+          render();
+        }
+        function backspace() {
+          if (fresh) return;
+          current = current.length <= 1 ? '0' : current.slice(0, -1);
+          if (current === '-' || current === '') current = '0';
+          render();
+        }
+        function applyPct(p, label) {
+          const n = parseFloat(current);
+          if (isNaN(n)) return;
+          const r = Math.round(n * p * 100) / 100;
+          if (exprEl) { exprEl.textContent = label; delete exprEl.dataset.sticky; }
+          current = fmt(r);
+          previous = null; operator = null; fresh = true;
+          render();
+        }
+        function copyResult() {
+          const t = current;
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).catch(() => {});
+          else { display.select(); try { document.execCommand('copy'); } catch (e) {} }
+          setSticky('Copied');
+        }
+        function sendToRateOverride() {
+          const el = document.getElementById('inputRateOverride');
+          if (!el) return;
+          el.value = current;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          setSticky('→ Rate Override');
+          try { PenUIManager.showMainPanel('manual'); PenUIManager.showMode('single'); } catch (e) {}
+        }
+        function loadRateFromAdvance() {
+          const route = document.getElementById('fcRoute')?.value?.trim() || '';
+          const trucker = document.getElementById('fcTrucker')?.value?.trim() || '';
+          const dir = document.querySelector('input[name="fcDir"]:checked')?.value || 'direct';
+          if (!route) {
+            setSticky('Route required');
+            document.getElementById('fcRoute')?.focus();
+            return;
+          }
+          const forceBack = dir === 'backload';
+          const info = PenRates.findRate(route, trucker, forceBack);
+          if (info.rate == null) {
+            setSticky(info.note || 'No rate');
+            return;
+          }
+          current = fmt(info.rate);
+          previous = null; operator = null; fresh = true;
+          if (exprEl) {
+            exprEl.textContent = (info.matchedRoute || route) + (info.isBackload ? ' BL' : '') +
+              (info.matchedSupplier ? ' · ' + info.matchedSupplier : '');
+            delete exprEl.dataset.sticky;
+          }
+          render();
+        }
+
+        shell.querySelectorAll('.fc-key').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-act');
+            const val = btn.getAttribute('data-val');
+            if (act === 'digit') inputDigit(val);
+            else if (act === 'dot') inputDot();
+            else if (act === 'op') setOp(val);
+            else if (act === 'eq') equals();
+            else if (act === 'clear') clearAll();
+            else if (act === 'back') backspace();
+            else if (act === 'pct2') applyPct(0.02, '2%');
+            else if (act === 'pct5') applyPct(0.05, '5%');
+            else if (act === 'pct20') applyPct(0.20, '20%');
+            else if (act === 'copy') copyResult();
+            else if (act === 'toOverride') sendToRateOverride();
+          });
+        });
+
+        getRateBtn?.addEventListener('click', loadRateFromAdvance);
+        document.getElementById('fcRoute')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); loadRateFromAdvance(); }
+        });
+        document.getElementById('fcTrucker')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); loadRateFromAdvance(); }
+        });
+
+        // Keyboard / numpad when calculator is focused or pointer is over it
+        function isCalcActive() {
+          return shell.contains(document.activeElement) || shell.matches(':hover');
+        }
+        document.addEventListener('keydown', (e) => {
+          // Always allow when focus is inside calc (display or advance inputs)
+          const inCalc = shell.contains(document.activeElement);
+          if (!inCalc && !shell.matches(':hover')) return;
+          // Don't steal typing from route/trucker text fields for letters
+          const tag = document.activeElement?.tagName;
+          const isText = tag === 'INPUT' && document.activeElement !== display &&
+            document.activeElement?.type !== 'radio';
+          if (isText && !/^(Enter|Escape)$/.test(e.key)) return;
+
+          if (e.key >= '0' && e.key <= '9') {
+            e.preventDefault();
+            inputDigit(e.key);
+          } else if (e.key === '.' || e.key === ',') {
+            e.preventDefault();
+            inputDot();
+          } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+            e.preventDefault();
+            setOp(e.key);
+          } else if (e.key === 'Enter' || e.key === '=') {
+            if (document.activeElement === document.getElementById('fcRoute') ||
+                document.activeElement === document.getElementById('fcTrucker')) return;
+            e.preventDefault();
+            equals();
+          } else if (e.key === 'Backspace') {
+            if (document.activeElement === display || !isText) {
+              e.preventDefault();
+              backspace();
+            }
+          } else if (e.key === 'Escape' || e.key.toLowerCase() === 'c' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            clearAll();
+          } else if (e.key === 'Delete') {
+            e.preventDefault();
+            clearAll();
+          }
+        });
+
+        // Sync typed value from display when user edits it directly
+        display.addEventListener('focus', () => { display.select(); });
+        display.addEventListener('input', () => {
+          let v = display.value.replace(/[^0-9.\-]/g, '');
+          if (v === '' || v === '-') { current = v || '0'; fresh = false; return; }
+          current = v;
+          fresh = false;
+        });
+        display.addEventListener('blur', () => {
+          const n = parseFloat(current);
+          current = isNaN(n) ? '0' : fmt(n);
+          render();
+        });
+
+        toggle?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const min = shell.classList.toggle('minimized');
+          toggle.textContent = min ? '+' : '−';
+        });
+        advBtn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const on = shell.classList.toggle('advanced');
+          if (advPanel) advPanel.hidden = !on;
+          advBtn.style.background = on ? 'rgba(255,255,255,0.4)' : '';
+          if (on) document.getElementById('fcRoute')?.focus();
+        });
+
+        // Drag
+        let dragging = false, ox = 0, oy = 0;
+        header?.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.fc-toggle')) return;
+          dragging = true;
+          const rect = shell.getBoundingClientRect();
+          ox = e.clientX - rect.left;
+          oy = e.clientY - rect.top;
+          shell.style.right = 'auto';
+          shell.style.bottom = 'auto';
+          shell.style.left = rect.left + 'px';
+          shell.style.top = rect.top + 'px';
+          header.setPointerCapture?.(e.pointerId);
+          e.preventDefault();
+        });
+        header?.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          let x = e.clientX - ox;
+          let y = e.clientY - oy;
+          x = Math.max(0, Math.min(x, window.innerWidth - shell.offsetWidth));
+          y = Math.max(0, Math.min(y, window.innerHeight - 40));
+          shell.style.left = x + 'px';
+          shell.style.top = y + 'px';
+        });
+        function endDrag(e) {
+          dragging = false;
+          try { header?.releasePointerCapture?.(e.pointerId); } catch (err) {}
+        }
+        header?.addEventListener('pointerup', endDrag);
+        header?.addEventListener('pointercancel', endDrag);
+
+        render();
+      })();
+
       // datalists
       const dl = document.getElementById('supplierList');
       if (dl) {
@@ -236,15 +510,21 @@
       const actualTT = document.getElementById('inputActualTT')?.value;
       const rateOverride = document.getElementById('inputRateOverride')?.value;
       const forceBack = document.getElementById('inputForceBack')?.checked;
+      const status = document.getElementById('inputStatus')?.value || '';
   
-      if (!route && !planTT) {
+      if (!route && !planTT && status !== 'Broken') {
         alert('Please enter at least Route and Plan / Actual travel times.');
         return;
+      }
+      // Broken can compute from rate alone (override or looked-up rate)
+      if (status === 'Broken' && !route && !(rateOverride || rateOverride === 0)) {
+        // still allow if rate override present
       }
       const result = PenCalculator.computeOne({
         route, supplier, planTT, actualTT,
         rateOverride: rateOverride || null,
-        forceBackload: forceBack
+        forceBackload: forceBack,
+        status
       });
       PenUIManager.renderManualResult(result);
     }
