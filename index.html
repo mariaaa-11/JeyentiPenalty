@@ -156,6 +156,15 @@
                 <input type="checkbox" id="inputForceBack">
                 <label for="inputForceBack">Force Backload rate</label>
               </div>
+              <div class="form-group">
+                <label for="inputStatus">Status</label>
+                <select id="inputStatus">
+                  <option value="">Normal (travel-time rules)</option>
+                  <option value="Penalty">Penalty</option>
+                  <option value="Broken">Broken</option>
+                  <option value="Disputed">Disputed</option>
+                </select>
+              </div>
             </div>
             <div id="ratePreview" class="rate-preview">Enter route to preview matched rate</div>
             <div class="btn-row">
@@ -353,6 +362,56 @@
       </div>
     </div>
 
+  </div>
+  <!-- Floating calculator (draggable) -->
+  <div id="floatCalc" class="float-calc">
+    <div class="fc-header" id="fcHeader">
+      <span class="fc-title">🧮 Calc</span>
+      <div class="fc-header-actions">
+        <button type="button" class="fc-toggle" id="fcAdvance" title="Advance">Adv</button>
+        <button type="button" class="fc-toggle" id="fcToggle" title="Minimize">−</button>
+      </div>
+    </div>
+    <div class="fc-body" id="fcBody">
+      <div class="fc-advance" id="fcAdvancePanel" hidden>
+        <input type="text" id="fcRoute" list="routeList" placeholder="Route" autocomplete="off">
+        <input type="text" id="fcTrucker" list="supplierList" placeholder="Trucker" autocomplete="off">
+        <div class="fc-adv-row">
+          <label class="fc-radio"><input type="radio" name="fcDir" value="direct" checked> Direct</label>
+          <label class="fc-radio"><input type="radio" name="fcDir" value="backload"> Backload</label>
+        </div>
+        <button type="button" class="fc-key fc-eq" id="fcGetRate">Get Rate</button>
+      </div>
+      <div class="fc-display-wrap">
+        <div class="fc-expr" id="fcExpr"></div>
+        <input type="text" id="fcDisplay" class="fc-display" value="0" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="fc-keys">
+        <button type="button" class="fc-key fc-fn" data-act="clear">C</button>
+        <button type="button" class="fc-key fc-fn" data-act="back">⌫</button>
+        <button type="button" class="fc-key fc-pct" data-act="pct2">2%</button>
+        <button type="button" class="fc-key fc-pct" data-act="pct5">5%</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="7">7</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="8">8</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="9">9</button>
+        <button type="button" class="fc-key fc-op" data-act="op" data-val="/">÷</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="4">4</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="5">5</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="6">6</button>
+        <button type="button" class="fc-key fc-op" data-act="op" data-val="*">×</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="1">1</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="2">2</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="3">3</button>
+        <button type="button" class="fc-key fc-op" data-act="op" data-val="-">−</button>
+        <button type="button" class="fc-key" data-act="digit" data-val="0">0</button>
+        <button type="button" class="fc-key" data-act="dot">.</button>
+        <button type="button" class="fc-key fc-eq" data-act="eq">=</button>
+        <button type="button" class="fc-key fc-op" data-act="op" data-val="+">+</button>
+        <button type="button" class="fc-key fc-broken" data-act="pct20">🚛 20%</button>
+        <button type="button" class="fc-key fc-fn" data-act="copy">📋</button>
+        <button type="button" class="fc-key fc-fn" data-act="toOverride">→ Rate</button>
+      </div>
+    </div>
   </div>
 
   <!-- Hub side panel (hamburger) -->
