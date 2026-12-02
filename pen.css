@@ -1078,3 +1078,170 @@ td.empty { text-align: center; color: var(--muted); padding: 24px; }
 body.locked > :not(#loginGate) {
   visibility: hidden;
 }
+
+
+/* ===== Floating calculator (draggable, full pad) ===== */
+.float-calc {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1100;
+  width: 272px;
+  background: #1a1a1e;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  border: 1px solid #333;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+  transition: width 0.2s ease;
+}
+.float-calc.advanced { width: 340px; }
+.float-calc.minimized .fc-body { display: none; }
+.fc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, #E60012 0%, #B8000E 100%);
+  color: #fff;
+  cursor: grab;
+}
+.fc-header:active { cursor: grabbing; }
+.fc-title { font-weight: 700; font-size: 0.88rem; letter-spacing: 0.02em; }
+.fc-header-actions { display: flex; gap: 4px; }
+.fc-toggle {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.fc-toggle:hover { background: rgba(255,255,255,0.35); }
+.fc-body { padding: 10px 10px 12px; }
+.fc-advance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #2a2a30;
+}
+.fc-advance[hidden] { display: none !important; }
+.fc-advance input[type="text"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #3a3a44;
+  border-radius: 8px;
+  background: #0d0d10;
+  color: #fff;
+  font-size: 0.88rem;
+  outline: none;
+}
+.fc-advance input:focus { border-color: var(--jt-red, #E60012); }
+.fc-adv-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 2px 0;
+}
+.fc-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ccc;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.fc-radio input { accent-color: var(--jt-red, #E60012); }
+.fc-advance .fc-eq {
+  height: 36px;
+  width: 100%;
+  margin-top: 2px;
+}
+.fc-display-wrap {
+  background: #0d0d10;
+  border-radius: 10px;
+  padding: 8px 12px 10px;
+  margin-bottom: 10px;
+  border: 1px solid #2a2a30;
+}
+.fc-expr {
+  min-height: 16px;
+  font-size: 0.72rem;
+  color: #888;
+  text-align: right;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-display {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 1.55rem;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  padding: 0;
+}
+.fc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.fc-key {
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: #2c2c34;
+  color: #f2f2f2;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+.fc-key:hover { background: #3a3a44; }
+.fc-key:active { transform: scale(0.96); background: #45454f; }
+.fc-op { background: #3d3d48; color: #FFD54F; }
+.fc-op:hover { background: #4a4a56; }
+.fc-fn { background: #25252c; color: #bbb; font-size: 0.9rem; }
+.fc-eq {
+  background: var(--jt-red, #E60012);
+  color: #fff;
+}
+.fc-eq:hover { background: var(--jt-red-dark, #B8000E); }
+.fc-pct {
+  background: #1e3a5f;
+  color: #90CAF9;
+  font-size: 0.88rem;
+}
+.fc-pct:hover { background: #254a75; }
+.fc-broken {
+  grid-column: span 2;
+  background: #4A148C;
+  color: #fff;
+  font-size: 0.88rem;
+}
+.fc-broken:hover { background: #6A1B9A; }
+.fc-keys .fc-fn[data-act="copy"],
+.fc-keys .fc-fn[data-act="toOverride"] {
+  font-size: 0.82rem;
+}
+@media (max-width: 700px) {
+  .float-calc {
+    right: 10px;
+    bottom: 10px;
+    width: min(272px, calc(100vw - 20px));
+  }
+  .float-calc.advanced { width: min(340px, calc(100vw - 20px)); }
+}
